@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import './App.css';
 import {
   QUESTIONS,
+  QUESTION_BY_ID,
   CHAPTERS,
   CHAPTER_MAP,
   sampleRandomQuestions,
@@ -44,16 +45,49 @@ function writeStorage(key, value) {
   }
 }
 
+function readValidIdMap(key) {
+  const raw = readStorage(key, {});
+  if (!raw || typeof raw !== 'object') return {};
+  const cleaned = {};
+  let removed = false;
+  for (const id of Object.keys(raw)) {
+    if (raw[id] && QUESTION_BY_ID[id]) {
+      cleaned[id] = true;
+    } else {
+      removed = true;
+    }
+  }
+  if (removed) writeStorage(key, cleaned);
+  return cleaned;
+}
+
+function readValidLastSession(key) {
+  const raw = readStorage(key, null);
+  if (!raw || typeof raw !== 'object' || !raw.chapterName) return null;
+  const { chapterName } = raw;
+  if (
+    chapterName === '__all__' ||
+    chapterName.startsWith('__type__:') ||
+    Boolean(CHAPTER_MAP[chapterName])
+  ) {
+    return raw;
+  }
+  writeStorage(key, null);
+  return null;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
 
   // Lazy-initialized localStorage states (no mount flash)
-  const [progress, setProgress] = useState(() => readStorage(STORAGE_KEYS.progress, {}));
-  const [wrongQuestions, setWrongQuestions] = useState(() => readStorage(STORAGE_KEYS.wrong, {}));
+  const [progress, setProgress] = useState(() => readValidIdMap(STORAGE_KEYS.progress));
+  const [wrongQuestions, setWrongQuestions] = useState(() => readValidIdMap(STORAGE_KEYS.wrong));
   const [bookmarkedQuestions, setBookmarkedQuestions] = useState(() =>
-    readStorage(STORAGE_KEYS.bookmarks, {})
+    readValidIdMap(STORAGE_KEYS.bookmarks)
   );
-  const [lastSession, setLastSession] = useState(() => readStorage(STORAGE_KEYS.lastSession, null));
+  const [lastSession, setLastSession] = useState(() =>
+    readValidLastSession(STORAGE_KEYS.lastSession)
+  );
 
   // Active quiz session state
   const [quizActive, setQuizActive] = useState(false);

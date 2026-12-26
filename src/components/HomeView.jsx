@@ -327,7 +327,7 @@ export default function HomeView({
             >
               {CHAPTERS.length}
               <span style={{ fontSize: '12px', fontWeight: 500, color: 'var(--text-tertiary)', marginLeft: '3px' }}>
-                套作业
+                套专题
               </span>
             </span>
           </div>
