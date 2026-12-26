@@ -35,6 +35,12 @@ export default function HomeView({
   const wrongCount = Object.keys(wrongQuestions).length;
   const bookmarkCount = Object.keys(bookmarkedQuestions).length;
 
+  const typeGroups = [
+    { key: '__type__:single', label: '单选题', badgeClass: 'ios-badge-blue', list: questions.filter(q => q.type === 'single') },
+    { key: '__type__:multi', label: '多选题', badgeClass: 'ios-badge-orange', list: questions.filter(q => q.type === 'multi') },
+    { key: '__type__:judge', label: '判断题', badgeClass: 'ios-badge-green', list: questions.filter(q => q.type === 'judge') },
+  ];
+
   const handleChapterClick = (chapterName) => {
     setSelectedChapterForMenu(chapterName);
   };
@@ -45,9 +51,20 @@ export default function HomeView({
       setSelectedChapterForMenu(null);
     }
   };
-  const chQuestions = selectedChapterForMenu ? questions.filter(q => q.chapter === selectedChapterForMenu) : [];
+  const chQuestions = selectedChapterForMenu
+    ? selectedChapterForMenu.startsWith('__type__:')
+      ? questions.filter(q => q.type === selectedChapterForMenu.replace('__type__:', ''))
+      : questions.filter(q => q.chapter === selectedChapterForMenu)
+    : [];
   const doneInCh = selectedChapterForMenu ? chQuestions.filter(q => progress[q.id]).length : 0;
   const firstUnansweredIndex = selectedChapterForMenu ? chQuestions.findIndex(q => !progress[q.id]) : 0;
+  const selectedMenuTitle = selectedChapterForMenu === '__type__:single'
+    ? '题型专项 · 单选题'
+    : selectedChapterForMenu === '__type__:multi'
+    ? '题型专项 · 多选题'
+    : selectedChapterForMenu === '__type__:judge'
+    ? '题型专项 · 判断题'
+    : selectedChapterForMenu;
 
   return (
     <div className="tab-view fade-in">
@@ -109,11 +126,40 @@ export default function HomeView({
         {/* Quick Start Button */}
         <button 
           className="ios-btn ios-btn-primary" 
-          style={{ marginBottom: '24px' }}
+          style={{ marginBottom: '14px' }}
           onClick={() => onSelectChapter('__all__', 'practice')}
         >
           ⚡ 随机快速刷 20 题
         </button>
+
+        {/* Type-based Quick Practice */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginBottom: '22px' }}>
+          {typeGroups.map(tg => {
+            const doneT = tg.list.filter(q => progress[q.id]).length;
+            return (
+              <div
+                key={tg.key}
+                className="ios-card"
+                onClick={() => handleChapterClick(tg.key)}
+                style={{
+                  margin: 0,
+                  padding: '12px 8px',
+                  textAlign: 'center',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '6px'
+                }}
+              >
+                <span className={`ios-badge ${tg.badgeClass}`} style={{ fontSize: '12px' }}>{tg.label}</span>
+                <span style={{ fontSize: '12px', fontWeight: '600', color: 'var(--text-secondary)' }}>
+                  {doneT}/{tg.list.length} 题
+                </span>
+              </div>
+            );
+          })}
+        </div>
 
         {/* Chapters Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', paddingLeft: '4px' }}>
@@ -178,7 +224,7 @@ export default function HomeView({
             <div style={{ textAlign: 'center', padding: '8px 0', borderBottom: '0.5px solid var(--border-color)' }}>
               <h3 style={{ fontSize: '16px', fontWeight: '600', color: 'var(--text-primary)' }}>选择刷题模式</h3>
               <p style={{ fontSize: '12px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                {selectedChapterForMenu.replace(/^\d+\.\d+\.\d+[\s、]+/, '')}
+                {selectedMenuTitle}
               </p>
             </div>
 

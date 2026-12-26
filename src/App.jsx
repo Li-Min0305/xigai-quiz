@@ -93,6 +93,11 @@ export default function App() {
       selectedSet = [...questionsData].sort(() => 0.5 - Math.random()).slice(0, 20);
       setLastSession({ chapterName: '__all__', mode, startIndex: 0 });
       saveToLocalStorage('xigai_quiz_last_session', { chapterName: '__all__', mode, startIndex: 0 });
+    } else if (chapterName.startsWith('__type__:')) {
+      const targetType = chapterName.replace('__type__:', '');
+      selectedSet = questionsData.filter(q => q.type === targetType);
+      setLastSession({ chapterName, mode, startIndex });
+      saveToLocalStorage('xigai_quiz_last_session', { chapterName, mode, startIndex });
     } else {
       // Pick questions belonging to specific chapter
       selectedSet = questionsData.filter(q => q.chapter === chapterName);
@@ -143,7 +148,15 @@ export default function App() {
                 <div className="ios-card" style={{ padding: '20px', borderLeft: '4px solid var(--ios-blue)', marginBottom: '20px' }}>
                   <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--ios-blue)', marginBottom: '6px' }}>继续上次的练习</h3>
                   <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    章节: {lastSession.chapterName === '__all__' ? '随机快速刷题' : lastSession.chapterName.replace(/^\d+\.\d+\.\d+[\s、]+/, '')}<br />
+                    章节: {lastSession.chapterName === '__all__'
+                      ? '随机快速刷题'
+                      : lastSession.chapterName === '__type__:single'
+                      ? '题型专项 · 单选题'
+                      : lastSession.chapterName === '__type__:multi'
+                      ? '题型专项 · 多选题'
+                      : lastSession.chapterName === '__type__:judge'
+                      ? '题型专项 · 判断题'
+                      : lastSession.chapterName}<br />
                     模式: {lastSession.mode === 'memorize' ? '背题模式' : '顺序练习'}
                   </p>
                   <button 

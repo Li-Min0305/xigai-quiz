@@ -13,7 +13,8 @@ export default function QuizCard({
   onQuit
 }) {
   const [currentIndex, setCurrentIndex] = useState(startIndex);
-  const [sessionAnswers, setSessionAnswers] = useState({}); // { [qId]: chosenOptionKey }
+  const [sessionAnswers, setSessionAnswers] = useState({}); // { [qId]: submittedAnswerString }
+  const [pendingMulti, setPendingMulti] = useState({}); // { [qId]: string[] }
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
 
@@ -21,6 +22,7 @@ export default function QuizCard({
   useEffect(() => {
     setCurrentIndex(startIndex || 0);
     setSessionAnswers({});
+    setPendingMulti({});
   }, [questionSet, startIndex]);
 
   if (!questionSet || questionSet.length === 0) {
@@ -40,23 +42,45 @@ export default function QuizCard({
   }
 
   const currentQuestion = questionSet[currentIndex];
+  const isMulti = currentQuestion.type === 'multi' || (currentQuestion.answer && currentQuestion.answer.length > 1);
   const bookmarked = !!bookmarkedQuestions[currentQuestion.id];
   const chosen = sessionAnswers[currentQuestion.id] || null;
+  const pendingSelected = pendingMulti[currentQuestion.id] || [];
 
-  const handleOptionClick = (optionKey) => {
-    if (mode === 'memorize' || chosen !== null) return;
-
-    // Record answer for this session to remember it
+  const submitAnswer = (answerStr) => {
     setSessionAnswers(prev => ({
       ...prev,
-      [currentQuestion.id]: optionKey
+      [currentQuestion.id]: answerStr
     }));
 
     onSaveProgress(currentQuestion.id);
 
-    if (optionKey !== currentQuestion.answer) {
+    if (answerStr !== currentQuestion.answer) {
       onSaveWrong(currentQuestion.id, true);
     }
+  };
+
+  const handleOptionClick = (optionKey) => {
+    if (mode === 'memorize' || chosen !== null) return;
+
+    if (isMulti) {
+      setPendingMulti(prev => {
+        const cur = prev[currentQuestion.id] || [];
+        const next = cur.includes(optionKey)
+          ? cur.filter(k => k !== optionKey)
+          : [...cur, optionKey].sort();
+        return { ...prev, [currentQuestion.id]: next };
+      });
+      return;
+    }
+
+    submitAnswer(optionKey);
+  };
+
+  const handleSubmitMulti = () => {
+    if (!isMulti || chosen !== null || pendingSelected.length === 0) return;
+    const answerStr = [...pendingSelected].sort().join('');
+    submitAnswer(answerStr);
   };
 
   const handleNext = () => {
@@ -71,7 +95,7 @@ export default function QuizCard({
     }
   };
 
-  // Swiping guestures
+  // Swiping gestures
   const minSwipeDistance = 50;
 
   const onTouchStart = (e) => {
@@ -96,14 +120,17 @@ export default function QuizCard({
     }
   };
 
-  const getDifficultyBadge = (diff) => {
-    if (diff === '简单') return <span className="ios-badge ios-badge-green">简单</span>;
-    if (diff === '困难') return <span className="ios-badge ios-badge-red">困难</span>;
-    if (diff === '单选题') return <span className="ios-badge ios-badge-blue">单选题</span>;
-    return <span className="ios-badge ios-badge-orange">{diff}</span>;
+  const getTypeBadge = (q) => {
+    const label = q.difficulty || (q.type === 'multi' ? '多选题' : q.type === 'judge' ? '判断题' : '单选题');
+    if (label === '多选题' || q.type === 'multi') return <span className="ios-badge ios-badge-orange">多选题</span>;
+    if (label === '判断题' || q.type === 'judge') return <span className="ios-badge ios-badge-green">判断题</span>;
+    if (label === '简单') return <span className="ios-badge ios-badge-green">简单</span>;
+    if (label === '困难') return <span className="ios-badge ios-badge-red">困难</span>;
+    return <span className="ios-badge ios-badge-blue">{label}</span>;
   };
 
   const progressPercent = ((currentIndex + 1) / questionSet.length) * 100;
+  const isChosenCorrect = chosen !== null && chosen === currentQuestion.answer;
 
   return (
     <div className="tab-view fade-in" style={{ height: '100%' }}>
@@ -166,16 +193,22 @@ export default function QuizCard({
         <div className="ios-card" style={{ margin: 0, padding: '20px' }}>
           {/* Tags */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '500', maxWidth: '70%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ fontSize: '12px', color: 'var(--text-secondary)', fontWeight: '500', maxWidth: '72%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {currentQuestion.chapter}
             </span>
-            {getDifficultyBadge(currentQuestion.difficulty)}
+            {getTypeBadge(currentQuestion)}
           </div>
 
           {/* Question Stem */}
-          <div style={{ fontSize: '17px', fontWeight: '600', lineHeight: '1.5', color: 'var(--text-primary)', marginBottom: '20px', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
+          <div style={{ fontSize: '17px', fontWeight: '600', lineHeight: '1.5', color: 'var(--text-primary)', marginBottom: isMulti && mode === 'practice' && chosen === null ? '8px' : '20px', whiteSpace: 'pre-wrap', wordBreak: 'break-all' }}>
             {currentQuestion.stem}
           </div>
+
+          {isMulti && mode === 'practice' && chosen === null && (
+            <div style={{ fontSize: '12px', color: 'var(--ios-orange)', fontWeight: '500', marginBottom: '16px' }}>
+              提示：本题为多选题，请选择所有正确选项后点击下方“确认提交”
+            </div>
+          )}
 
           {/* Question Image */}
           {currentQuestion.image && (
@@ -191,19 +224,24 @@ export default function QuizCard({
           {/* Options */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {Object.entries(currentQuestion.options).map(([key, value]) => {
-              if (!value) return null; // Skip if empty option
+              if (!value) return null;
 
+              const isCorrectKey = currentQuestion.answer.includes(key);
               let optionClass = 'quiz-option';
+
               if (mode === 'memorize') {
-                if (key === currentQuestion.answer) {
+                if (isCorrectKey) {
                   optionClass += ' correct';
                 }
               } else if (chosen !== null) {
-                if (key === currentQuestion.answer) {
+                const userPickedKey = chosen.includes(key);
+                if (isCorrectKey) {
                   optionClass += ' correct';
-                } else if (chosen === key) {
+                } else if (userPickedKey) {
                   optionClass += ' incorrect';
                 }
+              } else if (isMulti && pendingSelected.includes(key)) {
+                optionClass += ' selected';
               }
 
               return (
@@ -212,12 +250,33 @@ export default function QuizCard({
                   className={optionClass}
                   onClick={() => handleOptionClick(key)}
                 >
-                  <div className="quiz-option-letter">{key}</div>
+                  <div className={`quiz-option-letter ${isMulti ? 'multi-box' : ''}`}>{key}</div>
                   <div style={{ flex: 1 }}>{value}</div>
                 </div>
               );
             })}
           </div>
+
+          {/* Compact Multi-choice Result Verdict */}
+          {mode === 'practice' && isMulti && chosen !== null && (
+            <div
+              style={{
+                marginTop: '14px',
+                padding: '10px 14px',
+                borderRadius: '10px',
+                fontSize: '13px',
+                fontWeight: '600',
+                backgroundColor: isChosenCorrect ? 'rgba(52, 199, 89, 0.12)' : 'rgba(255, 59, 48, 0.12)',
+                color: isChosenCorrect ? 'var(--ios-green)' : 'var(--ios-red)',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center'
+              }}
+            >
+              <span>{isChosenCorrect ? '✅ 回答正确' : `❌ 回答错误（你的选择：${chosen}）`}</span>
+              <span>正确答案：{currentQuestion.answer}</span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -245,13 +304,23 @@ export default function QuizCard({
         </button>
 
         {mode === 'practice' && chosen === null ? (
-          <button 
-            className="ios-btn ios-btn-primary" 
-            style={{ flex: 2, padding: '12px' }}
-            onClick={() => handleOptionClick(currentQuestion.answer)} // Auto-reveal answer as chosen
-          >
-            👀 直接看答案
-          </button>
+          isMulti && pendingSelected.length > 0 ? (
+            <button 
+              className="ios-btn ios-btn-primary" 
+              style={{ flex: 2, padding: '12px' }}
+              onClick={handleSubmitMulti}
+            >
+              ✅ 确认提交 ({pendingSelected.join('')})
+            </button>
+          ) : (
+            <button 
+              className="ios-btn ios-btn-primary" 
+              style={{ flex: 2, padding: '12px' }}
+              onClick={() => submitAnswer(currentQuestion.answer)}
+            >
+              👀 直接看答案
+            </button>
+          )
         ) : (
           <button 
             className="ios-btn ios-btn-primary" 

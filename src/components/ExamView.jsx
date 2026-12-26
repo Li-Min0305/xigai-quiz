@@ -52,11 +52,24 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
     setShowGridDrawer(false);
   };
 
-  const handleOptionSelect = (qId, optionKey) => {
-    setUserAnswers(prev => ({
-      ...prev,
-      [qId]: optionKey
-    }));
+  const handleOptionSelect = (q, optionKey) => {
+    const isMulti = q.type === 'multi' || (q.answer && q.answer.length > 1);
+    setUserAnswers(prev => {
+      if (!isMulti) {
+        return { ...prev, [q.id]: optionKey };
+      }
+      const current = prev[q.id] ? prev[q.id].split('') : [];
+      const nextArr = current.includes(optionKey)
+        ? current.filter(k => k !== optionKey)
+        : [...current, optionKey].sort();
+      const next = { ...prev };
+      if (nextArr.length === 0) {
+        delete next[q.id];
+      } else {
+        next[q.id] = nextArr.join('');
+      }
+      return next;
+    });
   };
 
   const handleSubmitExam = (auto = false) => {
@@ -151,7 +164,7 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
               return (
                 <div key={q.id} className="ios-card" style={{ borderLeft: `4px solid ${isCorrect ? 'var(--ios-green)' : 'var(--ios-red)'}`, margin: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '11px' }}>
-                    <span style={{ color: 'var(--ios-gray)' }}>第 {idx + 1} 题 · {q.chapter}</span>
+                    <span style={{ color: 'var(--ios-gray)' }}>第 {idx + 1} 题 · {q.difficulty || '单选题'} · {q.chapter}</span>
                     <span className={`ios-badge ${isCorrect ? 'ios-badge-green' : 'ios-badge-red'}`}>
                       {isCorrect ? '正确' : '错误'}
                     </span>
@@ -183,10 +196,13 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
                         gap: '8px'
                       };
                       
-                      if (key === q.answer) {
+                      const isCorrectKey = q.answer.includes(key);
+                      const isUserPicked = (uAns || '').includes(key);
+
+                      if (isCorrectKey) {
                         itemStyle.backgroundColor = 'rgba(52, 199, 89, 0.15)';
                         itemStyle.border = '0.5px solid var(--ios-green)';
-                      } else if (uAns === key && !isCorrect) {
+                      } else if (isUserPicked) {
                         itemStyle.backgroundColor = 'rgba(255, 59, 48, 0.15)';
                         itemStyle.border = '0.5px solid var(--ios-red)';
                       }
@@ -199,6 +215,11 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
                       );
                     })}
                   </div>
+                  {(q.type === 'multi' || q.answer.length > 1) && (
+                    <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                      你的答案：{uAns || '未作答'} · 正确答案：{q.answer}
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -269,15 +290,23 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
           {/* Active Question Card */}
           <div className="ios-card" style={{ margin: 0, padding: '20px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '75%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              <span style={{ fontSize: '11px', color: 'var(--text-secondary)', maxWidth: '72%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {activeQ.chapter}
               </span>
-              <span className="ios-badge ios-badge-blue">{activeQ.difficulty}</span>
+              <span className={`ios-badge ${activeQ.type === 'multi' ? 'ios-badge-orange' : activeQ.type === 'judge' ? 'ios-badge-green' : 'ios-badge-blue'}`}>
+                {activeQ.difficulty}
+              </span>
             </div>
 
-            <div style={{ fontSize: '16px', fontWeight: '600', lineHeight: '1.5', marginBottom: '20px', whiteSpace: 'pre-wrap' }}>
+            <div style={{ fontSize: '16px', fontWeight: '600', lineHeight: '1.5', marginBottom: activeQ.type === 'multi' ? '8px' : '20px', whiteSpace: 'pre-wrap' }}>
               {activeQ.stem}
             </div>
+
+            {activeQ.type === 'multi' && (
+              <div style={{ fontSize: '12px', color: 'var(--ios-orange)', fontWeight: '500', marginBottom: '16px' }}>
+                多选题 · 可点击勾选多个选项
+              </div>
+            )}
 
             {/* Question Image */}
             {activeQ.image && (
@@ -294,14 +323,15 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {Object.entries(activeQ.options).map(([key, val]) => {
                 if (!val) return null;
-                const isSelected = activeAns === key;
+                const isMulti = activeQ.type === 'multi' || (activeQ.answer && activeQ.answer.length > 1);
+                const isSelected = isMulti ? (activeAns || '').includes(key) : activeAns === key;
                 return (
                   <div 
                     key={key} 
                     className={`quiz-option ${isSelected ? 'selected' : ''}`}
-                    onClick={() => handleOptionSelect(activeQ.id, key)}
+                    onClick={() => handleOptionSelect(activeQ, key)}
                   >
-                    <div className="quiz-option-letter">{key}</div>
+                    <div className={`quiz-option-letter ${isMulti ? 'multi-box' : ''}`}>{key}</div>
                     <div style={{ flex: 1 }}>{val}</div>
                   </div>
                 );
@@ -433,7 +463,7 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginBottom: '20px' }}>
             <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>抽取题量:</span>
             <div style={{ display: 'flex', border: '1px solid var(--border-card)', borderRadius: '6px', overflow: 'hidden' }}>
-              {[20, 50, questions.length].map(sz => (
+              {[20, 50, 100].map(sz => (
                 <button
                   key={sz}
                   onClick={() => setExamSize(sz)}
@@ -448,7 +478,7 @@ export default function ExamView({ questions, onSaveWrong, onSaveProgress, onExa
                     transition: 'all 0.2s'
                   }}
                 >
-                  {sz === questions.length ? `全部(${sz}题)` : `${sz}题`}
+                  {sz}题
                 </button>
               ))}
             </div>

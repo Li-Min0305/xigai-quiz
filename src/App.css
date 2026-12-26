@@ -37,6 +37,10 @@
   transition: all 0.2s ease;
 }
 
+.quiz-option-letter.multi-box {
+  border-radius: 6px;
+}
+
 /* Selected States */
 .quiz-option.selected {
   background-color: var(--highlight-bg);
