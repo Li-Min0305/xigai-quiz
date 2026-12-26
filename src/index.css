@@ -1,55 +1,62 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap');
-
 :root {
-  /* Colors */
-  --ios-blue: #007aff;
-  --ios-green: #34c759;
-  --ios-red: #ff3b30;
-  --ios-orange: #ff9500;
-  --ios-gray: #8e8e93;
-  --ios-light-gray: #aeaeb2;
-  
-  /* Light Theme Variables */
-  --bg-system: #f2f2f7;
-  --bg-grouped: #ffffff;
-  --bg-secondary: #f2f2f7;
-  --text-primary: #000000;
-  --text-secondary: #3c3c43;
-  --text-tertiary: #3c3c4399;
-  --border-color: #c6c6c880;
-  --border-card: #e5e5ea;
-  --shadow-color: rgba(0, 0, 0, 0.05);
-  --glass-bg: rgba(255, 255, 255, 0.8);
-  --glass-border: rgba(0, 0, 0, 0.08);
-  --highlight-bg: #e5f1ff;
-  
-  /* Fonts */
-  --font-primary: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-heading: 'Outfit', var(--font-primary);
-  
-  /* Dimensions & Safe Areas */
-  --safe-top: env(safe-area-inset-top, 20px);
-  --safe-bottom: env(safe-area-inset-bottom, 20px);
-  --app-max-width: 430px; /* iPhone 16 Pro width approximate */
-  
+  /* Palette - Light */
+  --ios-blue: #007AFF;
+  --ios-green: #34C759;
+  --ios-red: #FF3B30;
+  --ios-orange: #FF9500;
+  --ios-gray: #8E8E93;
+  --ios-light-gray: #AEAEB2;
+
+  --bg-system: #F2F2F7;
+  --bg-grouped: #FFFFFF;
+  --bg-secondary: #EFEFF4;
+  --text-primary: #1C1C1E;
+  --text-secondary: #636366;
+  --text-tertiary: #8E8E93;
+  --border-color: rgba(60, 60, 67, 0.14);
+  --border-card: rgba(60, 60, 67, 0.08);
+  --shadow-color: rgba(0, 0, 0, 0.06);
+  --glass-bg: rgba(242, 242, 247, 0.82);
+  --glass-border: rgba(60, 60, 67, 0.1);
+  --highlight-bg: rgba(0, 122, 255, 0.1);
+
+  /* Native iOS font stack */
+  --font-primary: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+  --font-heading: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+
+  /* Safe areas & layout */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --app-max-width: 430px;
+
+  /* Transition timing */
+  --t-press: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 140ms ease, border-color 140ms ease, opacity 140ms ease;
+
   box-sizing: border-box;
+  color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Dark Theme Variables */
+    --ios-blue: #0A84FF;
+    --ios-green: #30D158;
+    --ios-red: #FF453A;
+    --ios-orange: #FF9F0A;
+    --ios-gray: #8E8E93;
+    --ios-light-gray: #636366;
+
     --bg-system: #000000;
-    --bg-grouped: #1c1c1e;
-    --bg-secondary: #2c2c2e;
-    --text-primary: #ffffff;
-    --text-secondary: #aeaeae;
-    --text-tertiary: #ebebf599;
-    --border-color: #38383a80;
-    --border-card: #2c2c2e;
-    --shadow-color: rgba(0, 0, 0, 0.3);
-    --glass-bg: rgba(28, 28, 30, 0.8);
-    --glass-border: rgba(255, 255, 255, 0.08);
-    --highlight-bg: #002b5c;
+    --bg-grouped: #1C1C1E;
+    --bg-secondary: #2C2C2E;
+    --text-primary: #F5F5F7;
+    --text-secondary: #98989D;
+    --text-tertiary: #636366;
+    --border-color: rgba(255, 255, 255, 0.12);
+    --border-card: rgba(255, 255, 255, 0.08);
+    --shadow-color: rgba(0, 0, 0, 0.42);
+    --glass-bg: rgba(28, 28, 30, 0.82);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --highlight-bg: rgba(10, 132, 255, 0.16);
   }
 }
 
@@ -58,69 +65,108 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
-  user-select: none;
+}
+
+html,
+body {
+  font-family: var(--font-primary);
+  background-color: var(--bg-system);
+  color: var(--text-primary);
+  min-height: 100svh;
+  min-height: 100dvh;
+  height: 100svh;
+  height: 100dvh;
+  overscroll-behavior: none;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  font-family: var(--font-primary);
-  background-color: #121214;
-  color: var(--text-primary);
-  min-height: 100vh;
   display: flex;
   justify-content: center;
-  align-items: center;
-  overflow-x: hidden;
+  align-items: stretch;
+  background-color: #E5E5EA;
+}
+
+@media (prefers-color-scheme: dark) {
+  body {
+    background-color: #0B0B0D;
+  }
+}
+
+button {
+  font-family: inherit;
+  touch-action: manipulation;
 }
 
 #root {
   width: 100%;
   max-width: var(--app-max-width);
-  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
   min-height: 100svh;
+  min-height: 100dvh;
   background-color: var(--bg-system);
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 10px 30px var(--shadow-color);
-  border-left: 1px solid var(--glass-border);
-  border-right: 1px solid var(--glass-border);
+  box-shadow: 0 12px 36px var(--shadow-color);
+  border-left: 0.5px solid var(--glass-border);
+  border-right: 0.5px solid var(--glass-border);
+}
+
+@media (max-width: 480px) {
+  body {
+    background-color: var(--bg-system);
+  }
+
+  #root {
+    max-width: 100%;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Scrollbar styling */
 ::-webkit-scrollbar {
-  width: 4px;
+  width: 3px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 /* --- Shared iOS Component Classes --- */
 
-/* Header styling */
 .ios-header {
   position: sticky;
   top: 0;
   z-index: 100;
   background-color: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-bottom: 0.5px solid var(--glass-border);
-  padding: calc(var(--safe-top) + 10px) 16px 12px 16px;
+  padding: calc(var(--safe-top) + 12px) 16px 12px 16px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  transition: all 0.3s ease;
+  gap: 3px;
+  transition: background-color 140ms ease, border-color 140ms ease;
 }
 
 .ios-header-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
 }
 
 .ios-header-title {
@@ -128,55 +174,61 @@ body {
   font-size: 24px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.5px;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
 }
 
 .ios-header-subtitle {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: 11px;
+  font-weight: 600;
   color: var(--ios-blue);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
 }
 
 /* Card layout */
 .ios-card {
   background-color: var(--bg-grouped);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 16px;
   margin-bottom: 12px;
   border: 0.5px solid var(--border-card);
-  box-shadow: 0 2px 8px var(--shadow-color);
-  transition: transform 0.2s cubic-bezier(0.1, 0.8, 0.25, 1), background-color 0.2s ease;
+  box-shadow: 0 1px 4px var(--shadow-color);
+  transition: var(--t-press);
 }
 
-.ios-card:active {
-  /* Scale effect for clickable cards only */
-  &.clickable {
-    transform: scale(0.98);
-    background-color: var(--bg-secondary);
-  }
+.ios-card.clickable {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.ios-card.clickable:active {
+  transform: scale(0.98);
+  background-color: var(--bg-secondary);
 }
 
 /* iOS Grouped List */
 .ios-list {
   background-color: var(--bg-grouped);
-  border-radius: 12px;
+  border-radius: 14px;
   border: 0.5px solid var(--border-card);
   overflow: hidden;
   margin-bottom: 16px;
-  box-shadow: 0 2px 8px var(--shadow-color);
+  box-shadow: 0 1px 4px var(--shadow-color);
 }
 
 .ios-list-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 13px 16px;
   border-bottom: 0.5px solid var(--border-color);
   background-color: var(--bg-grouped);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  touch-action: manipulation;
+  transition: var(--t-press);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
 }
 
 .ios-list-item:last-child {
@@ -187,8 +239,17 @@ body {
   background-color: var(--bg-secondary);
 }
 
+.ios-list-item-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 12px;
+}
+
 .ios-list-item-title {
-  font-size: 16px;
+  font-size: 15px;
   color: var(--text-primary);
   font-weight: 500;
   white-space: nowrap;
@@ -196,23 +257,50 @@ body {
   text-overflow: ellipsis;
   padding-right: 12px;
   flex: 1;
+  min-width: 0;
+}
+
+.ios-list-item-main .ios-list-item-title {
+  padding-right: 0;
 }
 
 .ios-list-item-meta {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-secondary);
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Subtle 2px chapter progress bar */
+.chapter-mini-bar {
+  width: 100%;
+  height: 2px;
+  background-color: var(--border-card);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.chapter-mini-bar-fill {
+  height: 100%;
+  background-color: var(--ios-blue);
+  border-radius: 2px;
+  transition: width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 180ms ease;
+}
+
+.chapter-mini-bar-fill.complete {
+  background-color: var(--ios-green);
 }
 
 .ios-chevron {
-  width: 8px;
-  height: 8px;
-  border-top: 2px solid var(--ios-light-gray);
-  border-right: 2px solid var(--ios-light-gray);
+  width: 7px;
+  height: 7px;
+  border-top: 1.8px solid var(--ios-light-gray);
+  border-right: 1.8px solid var(--ios-light-gray);
   transform: rotate(45deg);
   display: inline-block;
+  flex-shrink: 0;
 }
 
 /* Badges */
@@ -220,36 +308,37 @@ body {
   font-size: 11px;
   font-weight: 600;
   padding: 3px 8px;
-  border-radius: 10px;
+  border-radius: 999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  text-transform: uppercase;
+  gap: 4px;
+  line-height: 1.2;
 }
 
 .ios-badge-blue {
-  background-color: rgba(0, 122, 255, 0.15);
+  background-color: rgba(0, 122, 255, 0.14);
   color: var(--ios-blue);
 }
 
 .ios-badge-green {
-  background-color: rgba(52, 199, 89, 0.15);
+  background-color: rgba(52, 199, 89, 0.14);
   color: var(--ios-green);
 }
 
 .ios-badge-orange {
-  background-color: rgba(255, 149, 0, 0.15);
+  background-color: rgba(255, 149, 0, 0.14);
   color: var(--ios-orange);
 }
 
 .ios-badge-red {
-  background-color: rgba(255, 59, 48, 0.15);
+  background-color: rgba(255, 59, 48, 0.14);
   color: var(--ios-red);
 }
 
 .ios-badge-gray {
-  background-color: rgba(142, 142, 147, 0.15);
-  color: var(--ios-gray);
+  background-color: rgba(142, 142, 147, 0.16);
+  color: var(--text-secondary);
 }
 
 /* Buttons */
@@ -257,25 +346,28 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14px 20px;
+  gap: 6px;
+  padding: 13px 18px;
   border-radius: 12px;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   border: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  touch-action: manipulation;
+  transition: var(--t-press);
   width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .ios-btn-primary {
   background-color: var(--ios-blue);
-  color: white;
-  box-shadow: 0 4px 12px rgba(0, 122, 255, 0.2);
+  color: #FFFFFF;
 }
 
 .ios-btn-primary:active {
   transform: scale(0.97);
-  background-color: #0066d6;
+  opacity: 0.9;
 }
 
 .ios-btn-secondary {
@@ -285,16 +377,28 @@ body {
 
 .ios-btn-secondary:active {
   transform: scale(0.97);
-  background-color: var(--border-card);
+  background-color: var(--border-color);
 }
 
-.ios-btn-disabled {
-  background-color: var(--border-card);
-  color: var(--ios-light-gray);
+.ios-btn-danger {
+  background-color: rgba(255, 59, 48, 0.12);
+  color: var(--ios-red);
+}
+
+.ios-btn-danger:active {
+  transform: scale(0.97);
+  background-color: rgba(255, 59, 48, 0.2);
+}
+
+.ios-btn-disabled,
+.ios-btn:disabled {
+  background-color: var(--bg-secondary);
+  color: var(--text-secondary);
   cursor: not-allowed;
+  opacity: 0.52;
 }
 
-/* Nav Bar at bottom */
+/* Bottom Navigation Bar */
 .ios-navbar {
   position: absolute;
   bottom: 0;
@@ -302,11 +406,12 @@ body {
   right: 0;
   height: calc(56px + var(--safe-bottom));
   background-color: var(--glass-bg);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
   border-top: 0.5px solid var(--glass-border);
   display: flex;
   justify-content: space-around;
+  align-items: stretch;
   padding-bottom: var(--safe-bottom);
   z-index: 100;
 }
@@ -317,20 +422,36 @@ body {
   align-items: center;
   justify-content: center;
   flex: 1;
-  color: var(--ios-gray);
+  color: var(--text-tertiary);
   text-decoration: none;
   font-size: 10px;
   font-weight: 500;
-  gap: 4px;
+  gap: 3px;
   cursor: pointer;
+  touch-action: manipulation;
+  background: transparent;
+  border: none;
+  padding: 6px 0 4px;
+  transition: var(--t-press);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ios-navbar-item:active {
+  transform: scale(0.92);
 }
 
 .ios-navbar-item.active {
   color: var(--ios-blue);
+  font-weight: 600;
 }
 
 .ios-navbar-icon {
-  font-size: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
   line-height: 1;
 }
 
@@ -338,37 +459,42 @@ body {
 .ios-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 16px;
   padding-bottom: calc(76px + var(--safe-bottom));
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
 }
 
-/* Segments controller (segmented controls like iOS tab select) */
+/* Segmented Control */
 .ios-segment {
   display: flex;
   background-color: var(--bg-secondary);
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 9px;
   margin-bottom: 16px;
+  gap: 2px;
 }
 
 .ios-segment-btn {
   flex: 1;
   text-align: center;
-  padding: 6px 0;
+  padding: 7px 4px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--text-primary);
-  border-radius: 6px;
+  color: var(--text-secondary);
+  border-radius: 7px;
   border: none;
   background-color: transparent;
   cursor: pointer;
-  transition: all 0.2s ease;
+  touch-action: manipulation;
+  transition: var(--t-press);
 }
 
 .ios-segment-btn.active {
   background-color: var(--bg-grouped);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: var(--text-primary);
+  box-shadow: 0 1px 3px var(--shadow-color);
   font-weight: 600;
 }
 
@@ -378,6 +504,7 @@ body {
   display: inline-block;
   width: 51px;
   height: 31px;
+  flex-shrink: 0;
 }
 
 .ios-switch input {
@@ -393,8 +520,8 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: var(--border-card);
-  transition: .3s;
+  background-color: var(--border-color);
+  transition: background-color 180ms ease;
   border-radius: 34px;
 }
 
@@ -405,10 +532,10 @@ body {
   width: 27px;
   left: 2px;
   bottom: 2px;
-  background-color: white;
-  transition: .3s;
+  background-color: #FFFFFF;
+  transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
   border-radius: 50%;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
 }
 
 input:checked + .ios-switch-slider {
@@ -419,13 +546,228 @@ input:checked + .ios-switch-slider:before {
   transform: translateX(20px);
 }
 
+/* Search Input Wrapper */
+.ios-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--bg-secondary);
+  border: 0.5px solid var(--border-card);
+  color: var(--text-tertiary);
+}
+
+.ios-search-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  min-width: 0;
+}
+
+.ios-search-input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* Empty State */
+.ios-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 48px 24px;
+  gap: 10px;
+  color: var(--text-secondary);
+}
+
+.ios-empty-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background-color: var(--bg-grouped);
+  border: 0.5px solid var(--border-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  margin-bottom: 4px;
+}
+
+.ios-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ios-empty-desc {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  max-width: 260px;
+}
+
+/* ActionSheet (GPU-composited slide-up) */
+.ios-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background-color: rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding: 12px 12px calc(16px + var(--safe-bottom));
+  animation: sheetBackdropIn 160ms ease-out forwards;
+}
+
+.ios-sheet-panel {
+  width: 100%;
+  max-width: calc(var(--app-max-width) - 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: sheetPanelUp 160ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.ios-sheet-header {
+  background-color: var(--bg-grouped);
+  border-radius: 14px 14px 0 0;
+  padding: 16px 18px 12px;
+  text-align: center;
+  border-bottom: 0.5px solid var(--border-color);
+  margin-bottom: -8px;
+}
+
+.ios-sheet-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.ios-sheet-subtitle {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.ios-sheet-body {
+  background-color: var(--bg-grouped);
+  border-radius: 14px;
+  padding: 14px 16px;
+  border: 0.5px solid var(--border-card);
+}
+
+.ios-sheet-actions {
+  background-color: var(--bg-grouped);
+  border-radius: 14px;
+  overflow: hidden;
+  border: 0.5px solid var(--border-card);
+}
+
+.ios-sheet-header + .ios-sheet-actions {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: none;
+}
+
+.ios-sheet-btn {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: none;
+  border-bottom: 0.5px solid var(--border-color);
+  background-color: var(--bg-grouped);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: var(--t-press);
+}
+
+.ios-sheet-btn:last-child {
+  border-bottom: none;
+}
+
+.ios-sheet-btn:active {
+  background-color: var(--bg-secondary);
+}
+
+.ios-sheet-btn-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ios-sheet-btn-sublabel {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.ios-sheet-btn-primary .ios-sheet-btn-label {
+  color: var(--ios-blue);
+}
+
+.ios-sheet-btn-secondary .ios-sheet-btn-label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.ios-sheet-btn-success .ios-sheet-btn-label {
+  color: var(--ios-green);
+}
+
+.ios-sheet-btn-danger .ios-sheet-btn-label {
+  color: var(--ios-red);
+}
+
+.ios-sheet-btn-cancel {
+  border-radius: 14px;
+  border: 0.5px solid var(--border-card);
+  color: var(--ios-blue);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+/* Toast Notification */
+.ios-toast {
+  position: fixed;
+  top: calc(var(--safe-top) + 60px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1100;
+  padding: 9px 16px;
+  border-radius: 999px;
+  background-color: var(--bg-grouped);
+  color: var(--text-primary);
+  border: 0.5px solid var(--border-color);
+  box-shadow: 0 6px 20px var(--shadow-color);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  animation: toastIn 180ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
 /* Transition Animations */
 .slide-in-right {
-  animation: slideInRight 0.35s cubic-bezier(0.1, 0.8, 0.25, 1) forwards;
+  animation: slideInRight 260ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .fade-in {
-  animation: fadeIn 0.2s ease-out forwards;
+  animation: fadeIn 160ms ease-out forwards;
 }
 
 @keyframes slideInRight {
@@ -442,6 +784,37 @@ input:checked + .ios-switch-slider:before {
     opacity: 0;
   }
   to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sheetPanelUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    transform: translate(-50%, -8px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
     opacity: 1;
   }
 }

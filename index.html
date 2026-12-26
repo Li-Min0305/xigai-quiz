@@ -3,19 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    
-    <!-- Viewport optimized for iPhone 16 Pro, handling Safe Area insets and disabling pinch zoom -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    
-    <!-- iOS PWA/Mobile Safari optimization tags -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="习概刷题" />
-    
-    <!-- Theme color for status bar color matching -->
     <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
-    
+    <style>
+      html, body {
+        margin: 0;
+        background-color: #f2f2f7;
+      }
+      @media (prefers-color-scheme: dark) {
+        html, body {
+          background-color: #000000;
+        }
+      }
+    </style>
     <title>习概刷题 - 习近平新时代中国特色社会主义思想概论</title>
   </head>
   <body>

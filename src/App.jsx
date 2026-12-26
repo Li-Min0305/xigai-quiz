@@ -1,134 +1,224 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import './App.css';
-import questionsData from './data/questions.json';
+import {
+  QUESTIONS,
+  CHAPTERS,
+  CHAPTER_MAP,
+  sampleRandomQuestions,
+  getSessionDisplayName,
+} from './data/questionIndex';
 
-// Component imports
 import NavBar from './components/NavBar';
 import HomeView from './components/HomeView';
 import QuizCard from './components/QuizCard';
 import ExamView from './components/ExamView';
 import WrongBookView from './components/WrongBookView';
 import SearchView from './components/SearchView';
+import ActionSheet from './components/ActionSheet';
+import { PlayIcon } from './components/Icons';
+
+const STORAGE_KEYS = {
+  progress: 'xigai_quiz_progress',
+  wrong: 'xigai_quiz_wrong',
+  bookmarks: 'xigai_quiz_bookmarks',
+  lastSession: 'xigai_quiz_last_session',
+};
+
+function readStorage(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return parsed ?? fallback;
+  } catch (e) {
+    console.error(`Failed to load ${key} from localStorage`, e);
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error(`Failed to save ${key} to localStorage`, e);
+  }
+}
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
-  
-  // LocalStorage state management
-  const [progress, setProgress] = useState({});
-  const [wrongQuestions, setWrongQuestions] = useState({});
-  const [bookmarkedQuestions, setBookmarkedQuestions] = useState({});
-  
+
+  // Lazy-initialized localStorage states (no mount flash)
+  const [progress, setProgress] = useState(() => readStorage(STORAGE_KEYS.progress, {}));
+  const [wrongQuestions, setWrongQuestions] = useState(() => readStorage(STORAGE_KEYS.wrong, {}));
+  const [bookmarkedQuestions, setBookmarkedQuestions] = useState(() =>
+    readStorage(STORAGE_KEYS.bookmarks, {})
+  );
+  const [lastSession, setLastSession] = useState(() => readStorage(STORAGE_KEYS.lastSession, null));
+
   // Active quiz session state
   const [quizActive, setQuizActive] = useState(false);
   const [quizSet, setQuizSet] = useState([]);
   const [quizMode, setQuizMode] = useState('practice');
-  const [lastSession, setLastSession] = useState(null);
-  const [examActive, setExamActive] = useState(false);
   const [quizStartIndex, setQuizStartIndex] = useState(0);
+  const [examActive, setExamActive] = useState(false);
 
-  // Load state from localStorage on init
-  useEffect(() => {
-    try {
-      const savedProgress = localStorage.getItem('xigai_quiz_progress');
-      const savedWrong = localStorage.getItem('xigai_quiz_wrong');
-      const savedBookmarks = localStorage.getItem('xigai_quiz_bookmarks');
-      const savedLastSession = localStorage.getItem('xigai_quiz_last_session');
+  // Resume ActionSheet state for Practice Catalog
+  const [pendingChapter, setPendingChapter] = useState(null);
 
-      if (savedProgress) setProgress(JSON.parse(savedProgress));
-      if (savedWrong) setWrongQuestions(JSON.parse(savedWrong));
-      if (savedBookmarks) setBookmarkedQuestions(JSON.parse(savedBookmarks));
-      if (savedLastSession) setLastSession(JSON.parse(savedLastSession));
-    } catch (e) {
-      console.error('Failed to load localStorage data', e);
-    }
-  }, []);
-
-  // Helpers to save state to localStorage
-  const saveToLocalStorage = (key, data) => {
-    try {
-      localStorage.setItem(key, JSON.stringify(data));
-    } catch (e) {
-      console.error(`Failed to save ${key} to localStorage`, e);
-    }
-  };
-
-  const handleSaveProgress = (qId) => {
-    setProgress(prev => {
+  const handleSaveProgress = useCallback((qId) => {
+    setProgress((prev) => {
+      if (prev[qId]) return prev;
       const next = { ...prev, [qId]: true };
-      saveToLocalStorage('xigai_quiz_progress', next);
+      writeStorage(STORAGE_KEYS.progress, next);
       return next;
     });
-  };
+  }, []);
 
-  const handleSaveWrong = (qId, isWrong) => {
-    setWrongQuestions(prev => {
+  const handleSaveWrong = useCallback((qId, isWrong) => {
+    setWrongQuestions((prev) => {
+      if (isWrong && prev[qId]) return prev;
+      if (!isWrong && !prev[qId]) return prev;
       const next = { ...prev };
       if (isWrong) {
         next[qId] = true;
       } else {
         delete next[qId];
       }
-      saveToLocalStorage('xigai_quiz_wrong', next);
+      writeStorage(STORAGE_KEYS.wrong, next);
       return next;
     });
-  };
+  }, []);
 
-  const handleSaveBookmark = (qId) => {
-    setBookmarkedQuestions(prev => {
+  const handleBatchSaveExamResult = useCallback((practicedIds = [], wrongIds = []) => {
+    if (practicedIds.length > 0) {
+      setProgress((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (let i = 0; i < practicedIds.length; i += 1) {
+          const id = practicedIds[i];
+          if (!next[id]) {
+            next[id] = true;
+            changed = true;
+          }
+        }
+        if (!changed) return prev;
+        writeStorage(STORAGE_KEYS.progress, next);
+        return next;
+      });
+    }
+
+    if (wrongIds.length > 0) {
+      setWrongQuestions((prev) => {
+        const next = { ...prev };
+        let changed = false;
+        for (let i = 0; i < wrongIds.length; i += 1) {
+          const id = wrongIds[i];
+          if (!next[id]) {
+            next[id] = true;
+            changed = true;
+          }
+        }
+        if (!changed) return prev;
+        writeStorage(STORAGE_KEYS.wrong, next);
+        return next;
+      });
+    }
+  }, []);
+
+  const handleClearAllWrong = useCallback(() => {
+    setWrongQuestions({});
+    writeStorage(STORAGE_KEYS.wrong, {});
+  }, []);
+
+  const handleSaveBookmark = useCallback((qId) => {
+    setBookmarkedQuestions((prev) => {
       const next = { ...prev };
       if (next[qId]) {
         delete next[qId];
       } else {
         next[qId] = true;
       }
-      saveToLocalStorage('xigai_quiz_bookmarks', next);
+      writeStorage(STORAGE_KEYS.bookmarks, next);
       return next;
     });
-  };
+  }, []);
 
-  const handleSelectChapter = (chapterName, mode, startIndex = 0) => {
-    let selectedSet = [];
+  const handleSelectChapter = useCallback((chapterName, mode = 'practice', startIndex = 0) => {
+    let selectedSet;
+    let session;
+
     if (chapterName === '__all__') {
-      // Pick 20 random questions from entire bank
-      selectedSet = [...questionsData].sort(() => 0.5 - Math.random()).slice(0, 20);
-      setLastSession({ chapterName: '__all__', mode, startIndex: 0 });
-      saveToLocalStorage('xigai_quiz_last_session', { chapterName: '__all__', mode, startIndex: 0 });
+      selectedSet = sampleRandomQuestions(QUESTIONS, 20);
+      session = { chapterName: '__all__', mode, startIndex: 0 };
     } else if (chapterName.startsWith('__type__:')) {
-      const targetType = chapterName.replace('__type__:', '');
-      selectedSet = questionsData.filter(q => q.type === targetType);
-      setLastSession({ chapterName, mode, startIndex });
-      saveToLocalStorage('xigai_quiz_last_session', { chapterName, mode, startIndex });
+      const targetType = chapterName.slice('__type__:'.length);
+      selectedSet = QUESTIONS.filter((q) => q.type === targetType);
+      session = { chapterName, mode, startIndex };
     } else {
-      // Pick questions belonging to specific chapter
-      selectedSet = questionsData.filter(q => q.chapter === chapterName);
-      setLastSession({ chapterName, mode, startIndex });
-      saveToLocalStorage('xigai_quiz_last_session', { chapterName, mode, startIndex });
+      selectedSet = CHAPTER_MAP[chapterName] || [];
+      session = { chapterName, mode, startIndex };
     }
 
+    setLastSession(session);
+    writeStorage(STORAGE_KEYS.lastSession, session);
     setQuizSet(selectedSet);
     setQuizMode(mode);
     setQuizStartIndex(startIndex);
     setQuizActive(true);
-  };
+  }, []);
 
-  const handleSelectSpecialSet = (list, title) => {
+  const handleSelectSpecialSet = useCallback((list) => {
     setQuizSet(list);
     setQuizMode('practice');
     setQuizStartIndex(0);
     setQuizActive(true);
-  };
+  }, []);
 
-  const handleQuitQuiz = () => {
+  const handleQuitQuiz = useCallback(() => {
     setQuizActive(false);
-  };
+  }, []);
 
-  // Render sub-views depending on activeTab
+  const chapterProgressMap = useMemo(() => {
+    const map = Object.create(null);
+    for (let i = 0; i < CHAPTERS.length; i += 1) {
+      const ch = CHAPTERS[i];
+      let done = 0;
+      let firstUnanswered = -1;
+      for (let j = 0; j < ch.questions.length; j += 1) {
+        if (progress[ch.questions[j].id]) {
+          done += 1;
+        } else if (firstUnanswered === -1) {
+          firstUnanswered = j;
+        }
+      }
+      map[ch.name] = { done, total: ch.total, firstUnanswered };
+    }
+    return map;
+  }, [progress]);
+
+  const handleChapterRowClick = useCallback(
+    (chName) => {
+      const stats = chapterProgressMap[chName];
+      if (stats && stats.done > 0 && stats.done < stats.total && stats.firstUnanswered >= 0) {
+        setPendingChapter({
+          name: chName,
+          firstUnanswered: stats.firstUnanswered,
+          done: stats.done,
+          total: stats.total,
+        });
+      } else {
+        handleSelectChapter(chName, 'practice', 0);
+      }
+    },
+    [chapterProgressMap, handleSelectChapter]
+  );
+
   const renderTabContent = () => {
     switch (activeTab) {
       case 'home':
         return (
           <HomeView
-            questions={questionsData}
+            questions={QUESTIONS}
             progress={progress}
             wrongQuestions={wrongQuestions}
             bookmarkedQuestions={bookmarkedQuestions}
@@ -136,7 +226,6 @@ export default function App() {
           />
         );
       case 'quiz':
-        // If quiz tab is active but quizActive is false, show a select/resume view
         return (
           <div className="tab-view fade-in">
             <header className="ios-header">
@@ -145,64 +234,111 @@ export default function App() {
             </header>
             <div className="ios-content">
               {lastSession && (
-                <div className="ios-card" style={{ padding: '20px', borderLeft: '4px solid var(--ios-blue)', marginBottom: '20px' }}>
-                  <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--ios-blue)', marginBottom: '6px' }}>继续上次的练习</h3>
-                  <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '14px', lineHeight: '1.4' }}>
-                    章节: {lastSession.chapterName === '__all__'
-                      ? '随机快速刷题'
-                      : lastSession.chapterName === '__type__:single'
-                      ? '题型专项 · 单选题'
-                      : lastSession.chapterName === '__type__:multi'
-                      ? '题型专项 · 多选题'
-                      : lastSession.chapterName === '__type__:judge'
-                      ? '题型专项 · 判断题'
-                      : lastSession.chapterName}<br />
-                    模式: {lastSession.mode === 'memorize' ? '背题模式' : '顺序练习'}
-                  </p>
-                  <button 
-                    className="ios-btn ios-btn-primary" 
-                    onClick={() => handleSelectChapter(lastSession.chapterName, lastSession.mode, lastSession.startIndex || 0)}
+                <div
+                  className="ios-card"
+                  style={{
+                    padding: '18px',
+                    borderLeft: '3px solid var(--ios-blue)',
+                    marginBottom: '20px',
+                  }}
+                >
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '8px',
+                    }}
                   >
-                    ▶️ 继续练习
+                    <h3 style={{ fontSize: '15px', fontWeight: '700', color: 'var(--ios-blue)' }}>
+                      继续上次练习
+                    </h3>
+                    <span className="ios-badge ios-badge-blue">
+                      {lastSession.mode === 'memorize' ? '背题模式' : '顺序练习'}
+                    </span>
+                  </div>
+                  <p
+                    style={{
+                      fontSize: '13px',
+                      color: 'var(--text-secondary)',
+                      marginBottom: '14px',
+                      lineHeight: '1.45',
+                    }}
+                  >
+                    {getSessionDisplayName(lastSession.chapterName)}
+                  </p>
+                  <button
+                    type="button"
+                    className="ios-btn ios-btn-primary"
+                    onClick={() =>
+                      handleSelectChapter(
+                        lastSession.chapterName,
+                        lastSession.mode,
+                        lastSession.startIndex || 0
+                      )
+                    }
+                  >
+                    <PlayIcon size={16} filled />
+                    <span>继续练习</span>
                   </button>
                 </div>
               )}
 
               <div style={{ marginBottom: '10px', paddingLeft: '4px' }}>
-                <h3 style={{ fontSize: '16px', fontWeight: '600' }}>选择章节开始</h3>
+                <h3 style={{ fontSize: '15px', fontWeight: '600', color: 'var(--text-secondary)' }}>
+                  按章节练习
+                </h3>
               </div>
 
               <div className="ios-list">
-                {/* Unique chapters list */}
-                {Array.from(new Set(questionsData.map(q => q.chapter))).map((chName, idx) => {
-                  const total = questionsData.filter(q => q.chapter === chName).length;
-                  const done = questionsData.filter(q => q.chapter === chName && progress[q.id]).length;
+                {CHAPTERS.map((ch) => {
+                  const stats = chapterProgressMap[ch.name] || { done: 0, total: ch.total };
+                  const pct = stats.total > 0 ? Math.round((stats.done / stats.total) * 100) : 0;
+                  const isComplete = stats.done === stats.total && stats.total > 0;
                   return (
-                    <div 
-                      key={chName} 
+                    <div
+                      key={ch.name}
                       className="ios-list-item"
-                      onClick={() => {
-                        const chQuestions = questionsData.filter(q => q.chapter === chName);
-                        const firstUnanswered = chQuestions.findIndex(q => !progress[q.id]);
-                        
-                        if (done > 0 && done < total) {
-                          if (window.confirm(`检测到您有未做完的题目，是否从第 ${firstUnanswered + 1} 题继续答题？\n【确定】接着做，【取消】重新开始`)) {
-                            handleSelectChapter(chName, 'practice', firstUnanswered);
-                          } else {
-                            handleSelectChapter(chName, 'practice', 0);
-                          }
-                        } else {
-                          handleSelectChapter(chName, 'practice', 0);
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => handleChapterRowClick(ch.name)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          handleChapterRowClick(ch.name);
                         }
                       }}
                     >
-                      <div className="ios-list-item-title">
-                        <span style={{ color: 'var(--ios-blue)', marginRight: '6px', fontWeight: '600' }}>{chName.split(' · ')[0]}</span>
-                        {chName.includes(' · ') ? `· ${chName.split(' · ').slice(1).join(' · ')}` : ''}
+                      <div className="ios-list-item-main">
+                        <div className="ios-list-item-title">
+                          <span
+                            style={{
+                              color: 'var(--ios-blue)',
+                              marginRight: '6px',
+                              fontWeight: '600',
+                            }}
+                          >
+                            {ch.prefix}
+                          </span>
+                          {ch.title ? `· ${ch.title}` : ''}
+                        </div>
+                        <div className="chapter-mini-bar">
+                          <div
+                            className={`chapter-mini-bar-fill ${isComplete ? 'complete' : ''}`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
                       </div>
                       <div className="ios-list-item-meta">
-                        <span style={{ fontSize: '12px', color: done === total ? 'var(--ios-green)' : 'var(--text-secondary)', fontWeight: '600' }}>
-                          {done}/{total}
+                        <span
+                          className="tabular-nums"
+                          style={{
+                            fontSize: '12px',
+                            color: isComplete ? 'var(--ios-green)' : 'var(--text-secondary)',
+                            fontWeight: '600',
+                          }}
+                        >
+                          {stats.done}/{stats.total}
                         </span>
                         <span className="ios-chevron" />
                       </div>
@@ -211,32 +347,71 @@ export default function App() {
                 })}
               </div>
             </div>
+
+            <ActionSheet
+              open={Boolean(pendingChapter)}
+              onClose={() => setPendingChapter(null)}
+              title={pendingChapter ? pendingChapter.name : ''}
+              subtitle={
+                pendingChapter
+                  ? `已完成 ${pendingChapter.done}/${pendingChapter.total} 题，请选择开始位置`
+                  : ''
+              }
+              actions={
+                pendingChapter
+                  ? [
+                      {
+                        label: `从第 ${pendingChapter.firstUnanswered + 1} 题继续`,
+                        sublabel: '跳转到首道未作答题目',
+                        variant: 'primary',
+                        onClick: () => {
+                          const target = pendingChapter;
+                          setPendingChapter(null);
+                          handleSelectChapter(target.name, 'practice', target.firstUnanswered);
+                        },
+                      },
+                      {
+                        label: '从第 1 题重新开始',
+                        variant: 'secondary',
+                        onClick: () => {
+                          const target = pendingChapter;
+                          setPendingChapter(null);
+                          handleSelectChapter(target.name, 'practice', 0);
+                        },
+                      },
+                      { label: '取消', variant: 'cancel' },
+                    ]
+                  : []
+              }
+            />
           </div>
         );
       case 'exam':
         return (
           <ExamView
-            questions={questionsData}
+            questions={QUESTIONS}
             onSaveWrong={handleSaveWrong}
             onSaveProgress={handleSaveProgress}
+            onBatchSaveExamResult={handleBatchSaveExamResult}
             onExamActiveChange={setExamActive}
           />
         );
       case 'wrong':
         return (
           <WrongBookView
-            questions={questionsData}
+            questions={QUESTIONS}
             wrongQuestions={wrongQuestions}
             bookmarkedQuestions={bookmarkedQuestions}
             onSaveWrong={handleSaveWrong}
             onSaveBookmark={handleSaveBookmark}
+            onClearAllWrong={handleClearAllWrong}
             onSelectSpecialSet={handleSelectSpecialSet}
           />
         );
       case 'search':
         return (
           <SearchView
-            questions={questionsData}
+            questions={QUESTIONS}
             onSelectSpecialSet={handleSelectSpecialSet}
           />
         );
@@ -247,7 +422,6 @@ export default function App() {
 
   return (
     <>
-      {/* If a quiz session is active, overlay it on top of the tab content */}
       {quizActive ? (
         <QuizCard
           questionSet={quizSet}

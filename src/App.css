@@ -1,32 +1,36 @@
-/* Local App specific animations and layout adjustments */
+/* Quiz & Exam specific styles */
 
 .quiz-option {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 16px;
+  min-height: 48px;
+  padding: 12px 14px;
   border-radius: 12px;
   background-color: var(--bg-secondary);
   border: 0.5px solid var(--border-card);
   margin-bottom: 10px;
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.1, 0.8, 0.25, 1);
+  touch-action: manipulation;
+  transition: var(--t-press);
   font-size: 15px;
-  line-height: 1.4;
+  line-height: 1.45;
   text-align: left;
+  color: var(--text-primary);
+  width: 100%;
 }
 
 .quiz-option:active {
-  transform: scale(0.98);
-  filter: brightness(0.95);
+  transform: scale(0.985);
+  background-color: var(--border-card);
 }
 
 .quiz-option-letter {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background-color: var(--bg-grouped);
   border: 0.5px solid var(--border-color);
@@ -34,14 +38,14 @@
   font-weight: 700;
   color: var(--text-secondary);
   flex-shrink: 0;
-  transition: all 0.2s ease;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 .quiz-option-letter.multi-box {
-  border-radius: 6px;
+  border-radius: 7px;
 }
 
-/* Selected States */
+/* Selected State */
 .quiz-option.selected {
   background-color: var(--highlight-bg);
   border-color: var(--ios-blue);
@@ -49,39 +53,39 @@
 
 .quiz-option.selected .quiz-option-letter {
   background-color: var(--ios-blue);
-  color: white;
+  color: #FFFFFF;
   border-color: var(--ios-blue);
 }
 
 /* Correct State */
 .quiz-option.correct {
-  background-color: rgba(52, 199, 89, 0.15);
+  background-color: rgba(52, 199, 89, 0.14);
   border-color: var(--ios-green);
 }
 
 .quiz-option.correct .quiz-option-letter {
   background-color: var(--ios-green);
-  color: white;
+  color: #FFFFFF;
   border-color: var(--ios-green);
 }
 
 /* Incorrect State */
 .quiz-option.incorrect {
-  background-color: rgba(255, 59, 48, 0.15);
+  background-color: rgba(255, 59, 48, 0.14);
   border-color: var(--ios-red);
 }
 
 .quiz-option.incorrect .quiz-option-letter {
   background-color: var(--ios-red);
-  color: white;
+  color: #FFFFFF;
   border-color: var(--ios-red);
 }
 
 /* Quiz stats bar */
 .quiz-progress-bar {
-  height: 6px;
+  height: 4px;
   background-color: var(--border-card);
-  border-radius: 3px;
+  border-radius: 999px;
   overflow: hidden;
   margin-bottom: 16px;
 }
@@ -89,8 +93,14 @@
 .quiz-progress-fill {
   height: 100%;
   background-color: var(--ios-blue);
-  border-radius: 3px;
-  transition: width 0.3s cubic-bezier(0.1, 0.8, 0.25, 1);
+  border-radius: 999px;
+  transition: width 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Review card virtualization for long lists */
+.review-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 220px;
 }
 
 /* Grid layout for question indicators in exam */
@@ -98,8 +108,8 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
-  margin-top: 16px;
-  margin-bottom: 24px;
+  margin-top: 14px;
+  margin-bottom: 20px;
 }
 
 .exam-grid-item {
@@ -107,13 +117,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 10px;
   background-color: var(--bg-secondary);
   border: 0.5px solid var(--border-card);
   font-size: 14px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
   cursor: pointer;
-  transition: all 0.15s ease;
+  touch-action: manipulation;
+  transition: var(--t-press);
+}
+
+.exam-grid-item:active {
+  transform: scale(0.94);
 }
 
 .exam-grid-item.active {
@@ -129,24 +146,21 @@
 }
 
 .exam-grid-item.correct {
-  background-color: rgba(52, 199, 89, 0.15);
+  background-color: rgba(52, 199, 89, 0.14);
   border-color: var(--ios-green);
   color: var(--ios-green);
 }
 
 .exam-grid-item.incorrect {
-  background-color: rgba(255, 59, 48, 0.15);
+  background-color: rgba(255, 59, 48, 0.14);
   border-color: var(--ios-red);
   color: var(--ios-red);
 }
 
-/* Tab indicator */
+/* Fullscreen tab container */
 .tab-view {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   display: flex;
   flex-direction: column;
   background-color: var(--bg-system);
